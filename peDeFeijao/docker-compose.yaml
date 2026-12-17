@@ -1,0 +1,141 @@
+services:
+
+  # ======================================================
+  # BROKER MQTT
+  # ======================================================
+  mosquitto:
+    image: eclipse-mosquitto:latest
+    container_name: mosquitto
+    restart: always
+
+    ports:
+      - "1883:1883"
+      - "9001:9001"
+
+    volumes:
+      - ./mosquitto/config:/mosquitto/config
+
+
+  # ======================================================
+  # BANCO DE DADOS - INFLUXDB v2.7
+  # ======================================================
+  influxdb:
+    image: influxdb:2.7
+    container_name: influxdb
+    restart: always
+
+    ports:
+      - "8086:8086"
+
+    environment:
+      - DOCKER_INFLUXDB_INIT_MODE=setup
+      - DOCKER_INFLUXDB_INIT_USERNAME=lorena
+      - DOCKER_INFLUXDB_INIT_PASSWORD=${INFLUXDB_PASSWORD}
+      - DOCKER_INFLUXDB_INIT_ORG=clandestino
+      - DOCKER_INFLUXDB_INIT_BUCKET=pe_de_feijao
+      - DOCKER_INFLUXDB_INIT_ADMIN_TOKEN=${INFLUXDB_ADMIN_TOKEN}
+
+    volumes:
+      - influxdb_data:/var/lib/influxdb2
+
+
+  # ======================================================
+  # TELEGRAF
+  # Ponte MQTT -> InfluxDB
+  # ======================================================
+  telegraf:
+    image: telegraf:latest
+    container_name: telegraf
+    restart: always
+
+    depends_on:
+      - mosquitto
+      - influxdb
+
+    environment:
+      - INFLUXDB_ADMIN_TOKEN=${INFLUXDB_ADMIN_TOKEN}
+
+    volumes:
+      - ./telegraf/telegraf.conf:/etc/telegraf/telegraf.conf:ro
+
+
+  # ======================================================
+  # GRAFANA
+  # Supervisório do sistema
+  # ======================================================
+  grafana:
+    image: grafana/grafana:latest
+    container_name: grafana
+    restart: always
+
+    ports:
+      - "3000:3000"
+
+    volumes:
+
+      # Dados persistentes do Grafana
+      - grafana_data:/var/lib/grafana
+
+      # Imagens utilizadas no dashboard
+      - ./grafana-images:/usr/share/grafana/public/img/afis:ro
+
+    depends_on:
+      - influxdb
+
+    environment:
+      - GF_SERVER_ROOT_URL=https://grafana.pedefeijao.org
+      - GF_SERVER_DOMAIN=grafana.pedefeijao.org
+
+      # Permite HTML/JavaScript nos painéis Text
+      - GF_PANELS_DISABLE_SANITIZE_HTML=true
+
+      # --------------------------------------------------
+      # Acesso público sem login
+      # --------------------------------------------------
+      - GF_AUTH_ANONYMOUS_ENABLED=true
+      - GF_AUTH_ANONYMOUS_ORG_NAME=Main Org.
+      - GF_AUTH_ANONYMOUS_ORG_ROLE=Viewer
+
+      # --------------------------------------------------
+      # Permite refresh mínimo de 2 segundos
+      # --------------------------------------------------
+      - GF_DASHBOARDS_MIN_REFRESH_INTERVAL=2s
+
+
+  # ======================================================
+  # CLOUDFLARE TUNNEL
+  # Tunnel permanente para Grafana e MQTT
+  # ======================================================
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: cloudflared
+    restart: always
+
+    command:
+      - tunnel
+      - --no-autoupdate
+
+      # Força o transporte Cloudflare Tunnel a usar
+      # HTTP/2 sobre TCP em vez de QUIC.
+      - --protocol
+      - http2
+
+      - run
+      - --token
+      - ${CLOUDFLARE_TUNNEL_TOKEN}
+
+    depends_on:
+      - grafana
+      - mosquitto
+
+
+# ========================================================
+# VOLUMES PERSISTENTES
+# ========================================================
+volumes:
+
+  # Banco de dados InfluxDB
+  influxdb_data:
+
+  # Configurações e dashboards do Grafana
+  grafana_data:
