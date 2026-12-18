@@ -39,10 +39,13 @@
 #include <DHT.h>
 #include <ADS1220_WE.h>
 #include <Adafruit_MLX90614.h>
+#include <OTAUpdate.h>
+#include "root_ca.h"
 
 // Protótipos do pluviômetro (usados também nas rotinas de aquisição)
 void atualizarPluviometro();
 void esperarComPluviometro(unsigned long tempoMs);
+void atualizarFirmwareOTA();
 
 // IOT / MQTT
 IotConnect iot;
@@ -844,6 +847,56 @@ void aoReceberComandoMQTT(String payload) {
 }
 
 // UTILITÁRIOS
+static const char OTA_FILE_LOCATION[] =
+  "https://downloads.arduino.cc/ota/UNOR4WIFI_Animation.ota";
+
+void atualizarFirmwareOTA() {
+  if (WiFi.status() != WL_CONNECTED) {
+    Serial.println("OTA: Wi-Fi nao conectado.");
+    return;
+  }
+
+  OTAUpdate ota;
+  int ret = ota.begin("/update.bin");
+  if (ret != OTAUpdate::OTA_ERROR_NONE) {
+    Serial.print("OTA: erro ao iniciar (");
+    Serial.print(ret);
+    Serial.println(").");
+    return;
+  }
+
+  ret = ota.setCACert(root_ca);
+  if (ret != OTAUpdate::OTA_ERROR_NONE) {
+    Serial.print("OTA: erro ao configurar certificado (");
+    Serial.print(ret);
+    Serial.println(").");
+    return;
+  }
+
+  int otaSize = ota.download(OTA_FILE_LOCATION, "/update.bin");
+  if (otaSize <= 0) {
+    Serial.print("OTA: erro ao baixar (");
+    Serial.print(otaSize);
+    Serial.println(").");
+    return;
+  }
+
+  ret = ota.verify();
+  if (ret != OTAUpdate::OTA_ERROR_NONE) {
+    Serial.print("OTA: erro ao verificar (");
+    Serial.print(ret);
+    Serial.println(").");
+    return;
+  }
+
+  ret = ota.update("/update.bin");
+  if (ret != OTAUpdate::OTA_ERROR_NONE) {
+    Serial.print("OTA: erro ao atualizar (");
+    Serial.print(ret);
+    Serial.println(").");
+  }
+}
+
 int estadoNumerico(bool estado) {
   return estado ? 1 : 0;
 }
@@ -954,6 +1007,7 @@ void setup() {
   Serial.println("Inicializando IoT...");
   iot.begin("ArduinoR4-Setup");
   iot.onCommand(TOPICO_COMANDO, aoReceberComandoMQTT);
+  atualizarFirmwareOTA();
 
   delay(2000);
 
