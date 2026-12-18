@@ -1,1 +1,4 @@
-board: arduino:avr:uno
+board: arduino:renesas_uno:unor4wifi
+sketch: TESTES\OTA\OTA.ino
+output: .build
+port: COM3

@@ -1,0 +1,9 @@
+{
+  "additionalFiles": "..\\..,..\\..",
+  "compiler.optimization_flags": "-Os",
+  "customBuildProperties": "",
+  "fqbn": "arduino:renesas_uno:unor4wifi",
+  "hardwareFolders": "C:\\Users\\Mateus\\AppData\\Local\\Arduino15\\packages\\arduino\\hardware\\renesas_uno\\1.5.3,C:\\Users\\Mateus\\AppData\\Local\\Arduino15\\packages\\arduino\\hardware\\renesas_uno\\1.5.3",
+  "otherLibrariesFolders": "C:\\Users\\Mateus\\Documents\\Arduino\\libraries",
+  "sketchLocation": "C:\\Users\\Mateus\\Documents\\GitHub\\PeDeFeijao\\Beanstalk\\TESTES\\OTA"
+}
