@@ -1,0 +1,41 @@
+{
+    "configurations": [
+        {
+            "name": "Arduino UNO R4 WiFi",
+            "compilerPath": "${env:LOCALAPPDATA}\\Arduino15\\packages\\arduino\\tools\\arm-none-eabi-gcc\\7-2017q4\\bin\\arm-none-eabi-g++.exe",
+            "compilerArgs": [
+                "-DARDUINO=10819",
+                "-DARDUINO_ARCH_RENESAS",
+                "-DARDUINO_ARCH_RENESAS_UNO",
+                "-DARDUINO_UNOWIFIR4",
+                "-DARDUINO_FQBN=\"arduino:renesas_uno:unor4wifi\""
+            ],
+            "includePath": [
+                "${workspaceFolder}",
+                "${env:LOCALAPPDATA}\\Arduino15\\packages\\arduino\\hardware\\renesas_uno\\1.6.0\\cores\\arduino",
+                "${env:LOCALAPPDATA}\\Arduino15\\packages\\arduino\\hardware\\renesas_uno\\1.6.0\\cores\\arduino\\api",
+                "${env:LOCALAPPDATA}\\Arduino15\\packages\\arduino\\hardware\\renesas_uno\\1.6.0\\variants\\UNOWIFIR4",
+                "${env:LOCALAPPDATA}\\Arduino15\\packages\\arduino\\hardware\\renesas_uno\\1.6.0\\variants\\UNOWIFIR4\\includes\\ra\\fsp\\inc",
+                "${env:LOCALAPPDATA}\\Arduino15\\packages\\arduino\\hardware\\renesas_uno\\1.6.0\\variants\\UNOWIFIR4\\includes\\ra\\fsp\\inc\\api",
+                "${env:LOCALAPPDATA}\\Arduino15\\packages\\arduino\\hardware\\renesas_uno\\1.6.0\\variants\\UNOWIFIR4\\includes\\ra\\fsp\\inc\\instances",
+                "${env:LOCALAPPDATA}\\Arduino15\\packages\\arduino\\hardware\\renesas_uno\\1.6.0\\variants\\UNOWIFIR4\\includes\\ra\\arm\\CMSIS_5\\CMSIS\\Core\\Include",
+                "${env:LOCALAPPDATA}\\Arduino15\\packages\\arduino\\hardware\\renesas_uno\\1.6.0\\variants\\UNOWIFIR4\\includes\\ra_gen",
+                "${env:LOCALAPPDATA}\\Arduino15\\packages\\arduino\\hardware\\renesas_uno\\1.6.0\\variants\\UNOWIFIR4\\includes\\ra_cfg\\fsp_cfg\\bsp",
+                "${env:LOCALAPPDATA}\\Arduino15\\packages\\arduino\\hardware\\renesas_uno\\1.6.0\\variants\\UNOWIFIR4\\includes\\ra_cfg\\fsp_cfg",
+                "${env:LOCALAPPDATA}\\Arduino15\\packages\\arduino\\hardware\\renesas_uno\\1.6.0\\variants\\UNOWIFIR4\\includes\\ra\\fsp\\src\\r_usb_basic\\src\\driver\\inc",
+                "${env:LOCALAPPDATA}\\Arduino15\\packages\\arduino\\hardware\\renesas_uno\\1.6.0\\variants\\UNOWIFIR4\\includes\\ra\\fsp\\src\\r_sce\\crypto_procedures\\src\\sce5\\plainkey\\private\\inc",
+                "${env:LOCALAPPDATA}\\Arduino15\\packages\\arduino\\hardware\\renesas_uno\\1.6.0\\variants\\UNOWIFIR4\\includes\\ra\\fsp\\src\\r_sce\\crypto_procedures\\src\\sce5\\plainkey\\public\\inc",
+                "${env:LOCALAPPDATA}\\Arduino15\\packages\\arduino\\hardware\\renesas_uno\\1.6.0\\variants\\UNOWIFIR4\\includes\\ra\\fsp\\src\\r_sce\\common",
+                "${env:LOCALAPPDATA}\\Arduino15\\packages\\arduino\\hardware\\renesas_uno\\1.6.0\\variants\\UNOWIFIR4\\includes\\ra\\fsp\\src\\r_sce",
+                "${env:LOCALAPPDATA}\\Arduino15\\packages\\arduino\\hardware\\renesas_uno\\1.6.0\\libraries\\**",
+                "${env:USERPROFILE}\\OneDrive\\Documentos\\Arduino\\libraries\\**",
+                "${env:USERPROFILE}\\Documents\\Arduino\\libraries\\**",
+                "C:/Users/Mateus/AppData/Local/Arduino15/packages/arduino/hardware/renesas_uno/1.6.0/cores/arduino/api"
+            ],
+            "intelliSenseMode": "windows-gcc-arm",
+            "cStandard": "c11",
+            "cppStandard": "c++11"
+        }
+    ],
+    "version": 4
+}
