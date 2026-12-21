@@ -41,6 +41,7 @@ class IotConnect {
     // falhar), sobe um Access Point chamado 'apName' com portal cativo
     // para o usuario configurar WiFi e MQTT pelo navegador.
     void begin(const char* apName, const char* apPassword = nullptr);
+    void setMqttCredentials(const char* user, const char* pass);
 
     // Deve ser chamada a cada iteracao do loop() do sketch.
     void loop();
@@ -79,6 +80,8 @@ class IotConnect {
 
     uint8_t _wifiFailCount;
     uint8_t _mqttFailCount;
+    char _mqttUser[65];
+    char _mqttPass[65];
 
     IotCommandBinding _commands[IOTCONNECT_MAX_COMMANDS];
     uint8_t _commandCount;

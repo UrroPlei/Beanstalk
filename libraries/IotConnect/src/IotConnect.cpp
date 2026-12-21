@@ -11,8 +11,25 @@ IotConnect::IotConnect() : _mqttClient(_wifiClient) {
   _wifiFailCount = 0;
   _mqttFailCount = 0;
   _commandCount = 0;
+  _mqttUser[0] = '\0';
+  _mqttPass[0] = '\0';
   memset(&_config, 0, sizeof(_config));
   _instance = this; // biblioteca assume uma unica instancia de IotConnect por sketch
+}
+
+void IotConnect::setMqttCredentials(const char* user, const char* pass) {
+  if (user != nullptr) {
+    strncpy(_mqttUser, user, sizeof(_mqttUser) - 1);
+    _mqttUser[sizeof(_mqttUser) - 1] = '\0';
+  } else {
+    _mqttUser[0] = '\0';
+  }
+  if (pass != nullptr) {
+    strncpy(_mqttPass, pass, sizeof(_mqttPass) - 1);
+    _mqttPass[sizeof(_mqttPass) - 1] = '\0';
+  } else {
+    _mqttPass[0] = '\0';
+  }
 }
 
 // ---------------------------------------------------------------------
@@ -21,7 +38,11 @@ IotConnect::IotConnect() : _mqttClient(_wifiClient) {
 
 void IotConnect::begin(const char* apName, const char* apPassword) {
   Serial.begin(115200);
-  while (!Serial) { ; }
+  // Timeout de 2 s para nao travar o Arduino quando alimentado sem USB conectado
+  unsigned long inicioSerial = millis();
+  while (!Serial && (millis() - inicioSerial < 2000UL)) {
+    delay(10);
+  }
 
   // -------------------------------------------------------------------
   // BUFFER MQTT
@@ -322,11 +343,11 @@ void IotConnect::_reconnectMQTT() {
       HEX
     );
 
-  if (
-    _mqttClient.connect(
-      clientId.c_str()
-    )
-  ) {
+  bool conectado = (_mqttUser[0] != '\0')
+    ? _mqttClient.connect(clientId.c_str(), _mqttUser, _mqttPass)
+    : _mqttClient.connect(clientId.c_str());
+
+  if (conectado) {
 
     Serial.println(
       " conectado!"
