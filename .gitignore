@@ -12,7 +12,10 @@ arduino_secrets.h
 *.key
 *.pem
 *.p12
+*.crt
+*.csr
 mosquitto_passwd
+peDeFeijao/mosquitto/certs/
 
 # Artefatos de compilacao Arduino / IDE
 .build/
