@@ -714,7 +714,7 @@ void loop() {
   iot.loop();
 
   if (!otaIniciado && WiFi.status() == WL_CONNECTED && WiFi.localIP() != IPAddress(0, 0, 0, 0)) {
-    ArduinoOTA.begin(WiFi.localIP(), "pe-de-feijao", "admin", InternalStorage);
+    ArduinoOTA.begin(WiFi.localIP(), SECRET_OTA_HOSTNAME, SECRET_OTA_PASSWORD, InternalStorage);
     otaIniciado = true;
     webDebug.begin();
     webDebugIniciado = true;
