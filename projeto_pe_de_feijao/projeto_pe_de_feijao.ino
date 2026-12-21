@@ -12,12 +12,13 @@
 #include <Adafruit_MLX90614.h>
 #include <WiFiS3.h>
 #include <ArduinoOTA.h>
+#include "secrets.h"
 
 // ---------------- CONFIGURAÇÃO PADRÃO EEPROM ----------------
-const char* DEFAULT_WIFI_SSID    = "FISICA_DO_SOLO";
-const char* DEFAULT_WIFI_PASS    = "FISICA_DEN_2024!#";
-const char* DEFAULT_MQTT_SRV     = "192.168.1.115";
-const uint16_t DEFAULT_MQTT_PORT = 1883;
+const char* DEFAULT_WIFI_SSID    = SECRET_WIFI_SSID;
+const char* DEFAULT_WIFI_PASS    = SECRET_WIFI_PASS;
+const char* DEFAULT_MQTT_SRV     = SECRET_MQTT_SERVER;
+const uint16_t DEFAULT_MQTT_PORT = SECRET_MQTT_PORT;
 const char* DEFAULT_MQTT_TOPIC   = "esp32/sensores";
 
 bool otaIniciado = false;
@@ -593,7 +594,7 @@ void setup() {
   iot.onCommand(TOPICO_COMANDO, aoReceberComandoMQTT);
 
   if (WiFi.status() == WL_CONNECTED && WiFi.localIP() != IPAddress(0, 0, 0, 0)) {
-    ArduinoOTA.begin(WiFi.localIP(), "pe-de-feijao", "admin", InternalStorage);
+    ArduinoOTA.begin(WiFi.localIP(), SECRET_OTA_HOSTNAME, SECRET_OTA_PASSWORD, InternalStorage);
     otaIniciado = true;
     webDebug.begin();
     webDebugIniciado = true;
