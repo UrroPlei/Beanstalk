@@ -1,7 +1,7 @@
 services:
 
   # ======================================================
-  # BROKER MQTT
+  # BROKER MQTT (Autenticado + Pronto para TLS porta 8883)
   # ======================================================
   mosquitto:
     image: eclipse-mosquitto:latest
@@ -10,10 +10,12 @@ services:
 
     ports:
       - "1883:1883"
-      - "9001:9001"
+      - "8883:8883"
+      - "127.0.0.1:9001:9001"
 
     volumes:
       - ./mosquitto/config:/mosquitto/config
+      - ./mosquitto/certs:/mosquitto/certs:ro
 
 
   # ======================================================
@@ -25,14 +27,14 @@ services:
     restart: always
 
     ports:
-      - "8086:8086"
+      - "127.0.0.1:8086:8086"
 
     environment:
       - DOCKER_INFLUXDB_INIT_MODE=setup
-      - DOCKER_INFLUXDB_INIT_USERNAME=lorena
+      - DOCKER_INFLUXDB_INIT_USERNAME=${INFLUXDB_USERNAME}
       - DOCKER_INFLUXDB_INIT_PASSWORD=${INFLUXDB_PASSWORD}
-      - DOCKER_INFLUXDB_INIT_ORG=clandestino
-      - DOCKER_INFLUXDB_INIT_BUCKET=pe_de_feijao
+      - DOCKER_INFLUXDB_INIT_ORG=${INFLUXDB_ORG}
+      - DOCKER_INFLUXDB_INIT_BUCKET=${INFLUXDB_BUCKET}
       - DOCKER_INFLUXDB_INIT_ADMIN_TOKEN=${INFLUXDB_ADMIN_TOKEN}
 
     volumes:
@@ -41,7 +43,7 @@ services:
 
   # ======================================================
   # TELEGRAF
-  # Ponte MQTT -> InfluxDB
+  # Ponte MQTT (autenticado) -> InfluxDB
   # ======================================================
   telegraf:
     image: telegraf:latest
@@ -54,6 +56,10 @@ services:
 
     environment:
       - INFLUXDB_ADMIN_TOKEN=${INFLUXDB_ADMIN_TOKEN}
+      - INFLUXDB_ORG=${INFLUXDB_ORG}
+      - INFLUXDB_BUCKET=${INFLUXDB_BUCKET}
+      - MQTT_USERNAME=${MQTT_USERNAME}
+      - MQTT_PASSWORD=${MQTT_PASSWORD}
 
     volumes:
       - ./telegraf/telegraf.conf:/etc/telegraf/telegraf.conf:ro
@@ -61,7 +67,7 @@ services:
 
   # ======================================================
   # GRAFANA
-  # Supervisório do sistema
+  # Supervisório do sistema (Autenticação obrigatória)
   # ======================================================
   grafana:
     image: grafana/grafana:latest
@@ -69,10 +75,9 @@ services:
     restart: always
 
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
 
     volumes:
-
       # Dados persistentes do Grafana
       - grafana_data:/var/lib/grafana
 
@@ -86,15 +91,18 @@ services:
       - GF_SERVER_ROOT_URL=https://grafana.pedefeijao.org
       - GF_SERVER_DOMAIN=grafana.pedefeijao.org
 
-      # Permite HTML/JavaScript nos painéis Text
-      - GF_PANELS_DISABLE_SANITIZE_HTML=true
+      # Credenciais de administrador via .env (nunca hardcoded)
+      - GF_SECURITY_ADMIN_USER=${GF_ADMIN_USER}
+      - GF_SECURITY_ADMIN_PASSWORD=${GF_ADMIN_PASSWORD}
+
+      # Proteção XSS habilitada (desabilitar apenas se estritamente necessário)
+      - GF_PANELS_DISABLE_SANITIZE_HTML=false
 
       # --------------------------------------------------
-      # Acesso público sem login
+      # Acesso anônimo DESABILITADO (login obrigatório)
       # --------------------------------------------------
-      - GF_AUTH_ANONYMOUS_ENABLED=true
-      - GF_AUTH_ANONYMOUS_ORG_NAME=Main Org.
-      - GF_AUTH_ANONYMOUS_ORG_ROLE=Viewer
+      - GF_AUTH_ANONYMOUS_ENABLED=false
+      - GF_USERS_ALLOW_SIGN_UP=false
 
       # --------------------------------------------------
       # Permite refresh mínimo de 2 segundos
