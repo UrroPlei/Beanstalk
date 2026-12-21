@@ -18,4 +18,4 @@ tools.arduino_ota.upload.pattern="{cmd}" -address "{upload.port.address}" -port 
 tools.arduinoOTA.cmd={runtime.tools.arduinoOTA.path}/bin/arduinoOTA
 tools.arduinoOTA.program.params.verbose=
 tools.arduinoOTA.program.params.quiet=
-tools.arduinoOTA.program.pattern="{cmd}" -v -address {ip} -port 65280 -username arduino -password password -sketch "{build.path}/{build.project_name}.bin" -upload /sketch -t 60 -b
+tools.arduinoOTA.program.pattern="{cmd}" -v -address {ip} -port 65280 -username arduino -password "{upload.field.password}" -sketch "{build.path}/{build.project_name}.bin" -upload /sketch -t 60 -b
