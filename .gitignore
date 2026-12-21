@@ -1,0 +1,27 @@
+# Credenciais e arquivos sensiveis (Wi-Fi, OTA, MQTT, Web Console, Tokens)
+secrets.h
+**/secrets.h
+arduino_secrets.h
+**/arduino_secrets.h
+.env
+**/.env
+.env.*
+!.env.example
+!**/.env.example
+*Token*.txt
+*.key
+*.pem
+*.p12
+mosquitto_passwd
+
+# Artefatos de compilacao Arduino / IDE
+.build/
+*.bin
+*.elf
+*.hex
+*.map
+*.o
+*.d
+*.a
+*.exe
+.vscode/
