@@ -64,7 +64,10 @@ Beanstalk/
 | :--- | :---: | :--- |
 | Sem credenciais no código público | ✅ | Todas as senhas/tokens foram removidos de `.ino`, `.env`, `TokenPDF.txt`, `platform.local.txt` e `.zip`. |
 | Arquivo de configuração separado e ignorado | ✅ | `secrets.h`, `peDeFeijao/.env`, `mosquitto_passwd` e certificados listados no `.gitignore`. |
-| Autenticação no Console Web (`:8080`) | ✅ | HTTP Basic Auth com comparação em tempo constante em `src/Monitoramento.cpp` (`401 Unauthorized` sem login). |
+| Autenticação no Console Web (`:8080`) | ✅ | HTTP Basic Auth com comparação em tempo constante em `src/Monitoramento.cpp` (`401 Unauthorized` sem login). Ações de válvulas e limpeza exigem método `POST` (`405 Method Not Allowed` em `GET` + redirecionamento `303 See Other`). |
+| Proteção contra travamentos (WDT Hardware) | ✅ | Watchdog Timer de hardware do Renesas RA4M1 (`<WDT.h>`, `5000 ms`) ativado em `src/main.ino` com refresh no `loop()`, leituras e consultas NTP. |
+| Fallback NTP para RTC DS3231 | ✅ | Se a bateria do DS3231 acabar ou o RTC falhar, `src/Comunicacao.cpp` sincroniza via UDP NTP (`a.st1.ntp.br` / `pool.ntp.org`) sem voltar à data de compilação (`F(__DATE__)`). |
+| Variantes antigas arquivadas | ✅ | Variantes legadas movidas para `legacy/` (com URL `UNOR4WIFI_Animation.ota` neutralizada) e `libraries/IotConnect/` corrigida (timeout de 2 s na `Serial` + suporte a autenticação MQTT). |
 | Autenticação MQTT + suporte a TLS | ✅ | `allow_anonymous false` no Mosquitto, `username`/`password` no Telegraf e firmware, suporte a `WiFiSSLClient` (porta `8883`) via `SECRET_MQTT_USE_TLS`. |
 | Acesso OTA protegido com senha forte | ✅ | `src/Comunicacao.cpp` valida tamanho mínimo (`>= 8`) e bloqueia senhas fracas (`admin`, `password`, `12345678`). |
 | Grafana endurecido | ✅ | `GF_AUTH_ANONYMOUS_ENABLED=false`, `GF_USERS_ALLOW_SIGN_UP=false`, `GF_PANELS_DISABLE_SANITIZE_HTML=false`, admin via `.env`, porta `3000` vinculada a `127.0.0.1`. |
