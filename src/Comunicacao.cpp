@@ -5,6 +5,8 @@
 
 #include <PubSubClient.h>
 #include <ArduinoOTA.h>
+#include <WiFiUdp.h>
+#include <WDT.h>
 #include <string.h>
 
 // Suporte a MQTT com TLS (WiFiSSLClient, porta 8883) ou LAN autenticada (WiFiClient, porta 1883)
@@ -16,10 +18,78 @@
 #endif
 
 static PubSubClient mqtt(netClient);
+static WiFiUDP ntpUdp;
 static unsigned long ultimaTentativaReconexao = 0;
+static unsigned long ultimaTentativaNtp = 0;
 static uint8_t falhasMqttSeguidas = 0;
 static bool otaIniciado = false;
 static bool servicosRedeIniciados = false;
+
+// ---------------- SINCRONIZACAO NTP (FALLBACK DS3231) ----------------
+static bool consultarServidorNtp(const char* servidor, uint32_t& unixUtcOut) {
+  byte pacote[48];
+  memset(pacote, 0, sizeof(pacote));
+  pacote[0] = 0b11100011; // LI=3, Version=4, Mode=3 (Client)
+  pacote[1] = 0;
+  pacote[2] = 6;
+  pacote[3] = 0xEC;
+  pacote[12] = 49;
+  pacote[13] = 0x4E;
+  pacote[14] = 49;
+  pacote[15] = 52;
+
+  ntpUdp.stop();
+  if (!ntpUdp.begin(2390)) return false;
+
+  if (ntpUdp.beginPacket(servidor, NTP_PORTA) != 1) {
+    ntpUdp.stop();
+    return false;
+  }
+  ntpUdp.write(pacote, sizeof(pacote));
+  ntpUdp.endPacket();
+
+  unsigned long inicio = millis();
+  while (millis() - inicio < 1500UL) {
+    WDT.refresh();
+    atualizarPluviometro();
+    int tamanho = ntpUdp.parsePacket();
+    if (tamanho >= 48) {
+      ntpUdp.read(pacote, 48);
+      ntpUdp.stop();
+      uint32_t segs1900 = ((uint32_t)pacote[40] << 24) |
+                          ((uint32_t)pacote[41] << 16) |
+                          ((uint32_t)pacote[42] << 8)  |
+                          ((uint32_t)pacote[43]);
+      const uint32_t EPOCH_1900_1970 = 2208988800UL;
+      if (segs1900 > EPOCH_1900_1970) {
+        uint32_t unixUtc = segs1900 - EPOCH_1900_1970;
+        if (unixUtc >= TIMESTAMP_MINIMO_VALIDO) {
+          unixUtcOut = unixUtc;
+          return true;
+        }
+      }
+      return false;
+    }
+    delay(10);
+  }
+  ntpUdp.stop();
+  return false;
+}
+
+static void tentarSincronizarNtp() {
+  if (!precisaSincronizarNtp()) return;
+  unsigned long agora = millis();
+  if (ultimaTentativaNtp != 0 && (agora - ultimaTentativaNtp < INTERVALO_RETRY_NTP_MS)) return;
+  ultimaTentativaNtp = agora;
+
+  uint32_t unixUtc = 0;
+  if (consultarServidorNtp(NTP_SERVER_PRIMARIO, unixUtc) ||
+      consultarServidorNtp(NTP_SERVER_SECUNDARIO, unixUtc)) {
+    aplicarTimestampNtp(unixUtc);
+  } else {
+    logConsole("AVISO: Falha ao consultar NTP (tentara novamente).");
+  }
+}
 
 // ---------------- SEGURANCA OTA ----------------
 static bool validarSenhaOtaForte(const char* senha) {
@@ -95,6 +165,8 @@ void gerenciarConexoes() {
     }
     inicializarConsoleWeb();
   }
+
+  tentarSincronizarNtp();
 
   if (!mqtt.connected() && millis() - ultimaTentativaReconexao > INTERVALO_RECONEXAO_MS) {
     ultimaTentativaReconexao = millis();

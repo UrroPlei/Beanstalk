@@ -1,9 +1,11 @@
 /*
   PROJETO PE DE FEIJAO (Beanstalk) - Arduino UNO R4 WiFi
   Arquitetura modular (Sensores, Irrigacao, Comunicacao, Monitoramento)
-  Otimizado para OTA (< 120 KB) + IP Fixo + MQTT Autenticado/TLS + Console Web Basic Auth
+  Otimizado para OTA (< 120 KB) + IP Fixo + WDT Hardware (RA4M1) + Fallback NTP
+  + MQTT Autenticado/TLS + Console Web (HTTP Basic Auth + POST)
 */
 
+#include <WDT.h>
 #include "../config/Configuracao.h"
 #include "Sensores.h"
 #include "Irrigacao.h"
@@ -17,10 +19,19 @@ void setup() {
   inicializarSensores();
   inicializarComunicacao();
 
+  // Ativa Watchdog Timer de hardware (Renesas RA4M1) para recuperar travamentos de I2C/Wi-Fi
+  if (WDT.begin(WDT_TIMEOUT_MS)) {
+    WDT.refresh();
+    logConsole("WDT Hardware OK (5000 ms).");
+  } else {
+    logConsole("AVISO: Falha ao iniciar WDT Hardware.");
+  }
+
   logConsole("Sistema Beanstalk Iniciado.");
 }
 
 void loop() {
+  WDT.refresh();
   gerenciarConexoes();
   loopComunicacao();
 
@@ -30,4 +41,5 @@ void loop() {
   atualizarPluviometro();
   executarCicloMonitoramento();
   atualizarPluviometro();
+  WDT.refresh();
 }

@@ -5,6 +5,7 @@
 
 #include <Wire.h>
 #include <SPI.h>
+#include <WDT.h>
 #include <RTClib.h>
 #include <DHT.h>
 #include <ADS1220_WE.h>
@@ -18,6 +19,12 @@ static Adafruit_MLX90614 mlxSolo1;
 static Adafruit_MLX90614 mlxSolo2;
 
 // ---------------- ESTADO INTERNO ----------------
+static bool rtcDisponivel = false;
+static bool rtcPerdeuEnergia = false;
+static bool ntpSincronizado = false;
+static uint32_t ntpBaseUnixUtc = 0;
+static unsigned long ntpBaseMillis = 0;
+
 static bool adsDisponivel = false;
 static bool tcaDisponivel = false;
 static bool mlxSolo1Disponivel = false;
@@ -87,9 +94,18 @@ void inicializarSensores() {
   dht.begin();
 
   if (!rtc.begin()) {
-    logConsole("ERRO: RTC nao encontrado");
-  } else if (rtc.lostPower()) {
-    rtc.adjust(DateTime(F(__DATE__), F(__TIME__)));
+    rtcDisponivel = false;
+    rtcPerdeuEnergia = true;
+    logConsole("ERRO: RTC nao encontrado (usara fallback NTP)");
+  } else {
+    rtcDisponivel = true;
+    uint32_t tsAtual = rtc.now().unixtime() + AJUSTE_TIMESTAMP_UTC;
+    if (rtc.lostPower() || tsAtual < TIMESTAMP_MINIMO_VALIDO) {
+      rtcPerdeuEnergia = true;
+      logConsole("AVISO: RTC sem bateria/hora invalida (aguardando NTP)");
+    } else {
+      rtcPerdeuEnergia = false;
+    }
   }
 
   if (SENSORES_ADS1220_HABILITADOS && ads.init()) {
@@ -123,9 +139,37 @@ void inicializarSensores() {
   estadoAnteriorPluvio = digitalRead(PIN_PLUVIOMETRO);
 }
 
-// ---------------- TIMESTAMP & PLUVIOMETRO ----------------
+// ---------------- TIMESTAMP, NTP FALLBACK & PLUVIOMETRO ----------------
+bool precisaSincronizarNtp() {
+  return (!rtcDisponivel && !ntpSincronizado) || rtcPerdeuEnergia;
+}
+
+void aplicarTimestampNtp(uint32_t unixUtc) {
+  if (unixUtc < TIMESTAMP_MINIMO_VALIDO) return;
+  ntpBaseUnixUtc = unixUtc;
+  ntpBaseMillis = millis();
+  ntpSincronizado = true;
+  rtcPerdeuEnergia = false;
+  if (rtcDisponivel) {
+    // DS3231 armazena hora local UTC-3 (obterTimestamp soma AJUSTE_TIMESTAMP_UTC)
+    rtc.adjust(DateTime(unixUtc - AJUSTE_TIMESTAMP_UTC));
+    logConsole("RTC ajustado via NTP!");
+  } else {
+    logConsole("Relogio fallback sincronizado via NTP!");
+  }
+}
+
 uint32_t obterTimestamp() {
-  return rtc.now().unixtime() + AJUSTE_TIMESTAMP_UTC;
+  if (rtcDisponivel && !rtcPerdeuEnergia) {
+    return rtc.now().unixtime() + AJUSTE_TIMESTAMP_UTC;
+  }
+  if (ntpSincronizado) {
+    return ntpBaseUnixUtc + ((millis() - ntpBaseMillis) / 1000UL);
+  }
+  if (rtcDisponivel) {
+    return rtc.now().unixtime() + AJUSTE_TIMESTAMP_UTC;
+  }
+  return millis() / 1000UL;
 }
 
 void atualizarPluviometro() {
@@ -148,6 +192,7 @@ void atualizarPluviometro() {
 void esperarComPluviometro(unsigned long tempoMs) {
   unsigned long inicio = millis();
   while (millis() - inicio < tempoMs) {
+    WDT.refresh();
     atualizarPluviometro();
     pollarOTA();
     delay(1);

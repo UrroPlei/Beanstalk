@@ -28,6 +28,8 @@ struct DadosSensores {
 void inicializarSensores();
 
 uint32_t obterTimestamp();
+bool precisaSincronizarNtp();
+void aplicarTimestampNtp(uint32_t unixUtc);
 void atualizarPluviometro();
 void esperarComPluviometro(unsigned long tempoMs);
 

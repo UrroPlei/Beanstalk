@@ -5,6 +5,7 @@
 #include "Comunicacao.h"
 
 #include <WiFiS3.h>
+#include <WDT.h>
 #include <string.h>
 
 // ---------------- CONSOLE WEB (PORTA 8080, HTTP BASIC AUTH) ----------------
@@ -96,6 +97,7 @@ void atenderWebDebug() {
   bool primeiraLinha = true;
 
   while (client.connected() && (millis() - inicio < 1000UL)) {
+    WDT.refresh();
     if (!client.available()) continue;
     String linha = client.readStringUntil('\n');
     linha.trim();
@@ -128,33 +130,72 @@ void atenderWebDebug() {
     return;
   }
 
-  // Rotas protegidas (somente executadas apos autenticacao HTTP Basic)
-  if (requestLine.indexOf("GET /status ") >= 0 || requestLine.indexOf("GET /st ") >= 0) {
+  // Verifica se e uma rota de acao (exige POST para evitar acionamento por pre-carregamento GET)
+  bool ehPost = requestLine.startsWith("POST ");
+  bool ehGet  = requestLine.startsWith("GET ");
+  bool rotaAcao = (requestLine.indexOf(" /limpar ") >= 0 || requestLine.indexOf(" /clr ") >= 0 ||
+                   requestLine.indexOf(" /v1/on ") >= 0  || requestLine.indexOf(" /v1/off ") >= 0 ||
+                   requestLine.indexOf(" /v2/on ") >= 0  || requestLine.indexOf(" /v2/off ") >= 0 ||
+                   requestLine.indexOf(" /off ") >= 0);
+
+  if (rotaAcao && !ehPost) {
+    client.println(F("HTTP/1.1 405 Method Not Allowed"));
+    client.println(F("Allow: POST"));
+    client.println(F("Content-Type: text/plain; charset=utf-8"));
+    client.println(F("Connection: close"));
+    client.println();
+    client.println(F("405 Method Not Allowed - Acoes de controle exigem requisicao POST."));
+    delay(1);
+    client.stop();
+    return;
+  }
+
+  // Rotas de acao protegidas por HTTP Basic Auth + metodo POST (Post/Redirect/Get)
+  if (ehPost && rotaAcao) {
+    if (requestLine.indexOf(" /limpar ") >= 0 || requestLine.indexOf(" /clr ") >= 0) {
+      limparLogsWeb();
+    } else if (requestLine.indexOf(" /v1/on ") >= 0) {
+      processarComando("VALVULA,1,ON");
+    } else if (requestLine.indexOf(" /v1/off ") >= 0) {
+      processarComando("VALVULA,1,OFF");
+    } else if (requestLine.indexOf(" /v2/on ") >= 0) {
+      processarComando("VALVULA,2,ON");
+    } else if (requestLine.indexOf(" /v2/off ") >= 0) {
+      processarComando("VALVULA,2,OFF");
+    } else if (requestLine.indexOf(" /off ") >= 0) {
+      processarComando("VALVULA,TODAS,OFF");
+    }
+
+    client.println(F("HTTP/1.1 303 See Other"));
+    client.println(F("Location: /"));
+    client.println(F("Connection: close"));
+    client.println();
+    delay(1);
+    client.stop();
+    return;
+  }
+
+  // Rota somente leitura (/status ou /st via GET)
+  if (ehGet && (requestLine.indexOf(" /status ") >= 0 || requestLine.indexOf(" /st ") >= 0)) {
     processarComando("STATUS");
-  } else if (requestLine.indexOf("GET /limpar ") >= 0 || requestLine.indexOf("GET /clr ") >= 0) {
-    limparLogsWeb();
-  } else if (requestLine.indexOf("GET /v1/on ") >= 0) {
-    processarComando("VALVULA,1,ON");
-  } else if (requestLine.indexOf("GET /v1/off ") >= 0) {
-    processarComando("VALVULA,1,OFF");
-  } else if (requestLine.indexOf("GET /v2/on ") >= 0) {
-    processarComando("VALVULA,2,ON");
-  } else if (requestLine.indexOf("GET /v2/off ") >= 0) {
-    processarComando("VALVULA,2,OFF");
-  } else if (requestLine.indexOf("GET /off ") >= 0) {
-    processarComando("VALVULA,TODAS,OFF");
   }
 
   client.println(F("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nRefresh: 3; url=/\r\nConnection: close\r\n"));
-  client.println(F("<!DOCTYPE html><html><body style='background:#121212;color:#0f6;font-family:monospace'>"));
+  client.println(F("<!DOCTYPE html><html><head><style>"
+                   "body{background:#121212;color:#0f6;font-family:monospace}"
+                   "form{display:inline;margin-right:4px}"
+                   "button{background:#222;color:#fff;border:1px solid #555;padding:4px 8px;cursor:pointer;font-family:monospace}"
+                   ".on{color:#0f6;border-color:#0f6}.off{color:#f66;border-color:#f66}.all{color:#ff0;border-color:#ff0}"
+                   "</style></head><body>"));
   client.println(F("<h3>Console Seguro - Pe de Feijao</h3><p>"
-                   "<a style='color:#fff' href='/status'>[STATUS]</a> "
-                   "<a style='color:#fff' href='/limpar'>[LIMPAR]</a> | "
-                   "<a style='color:#0f6' href='/v1/on'>[V1 ON]</a> "
-                   "<a style='color:#f66' href='/v1/off'>[V1 OFF]</a> | "
-                   "<a style='color:#0f6' href='/v2/on'>[V2 ON]</a> "
-                   "<a style='color:#f66' href='/v2/off'>[V2 OFF]</a> | "
-                   "<a style='color:#ff0' href='/off'>[TODAS OFF]</a></p><pre>"));
+                   "<a style='color:#fff;margin-right:6px' href='/status'>[STATUS]</a>"
+                   "<form method='POST' action='/limpar'><button type='submit'>[LIMPAR]</button></form> | "
+                   "<form method='POST' action='/v1/on'><button class='on' type='submit'>[V1 ON]</button></form>"
+                   "<form method='POST' action='/v1/off'><button class='off' type='submit'>[V1 OFF]</button></form> | "
+                   "<form method='POST' action='/v2/on'><button class='on' type='submit'>[V2 ON]</button></form>"
+                   "<form method='POST' action='/v2/off'><button class='off' type='submit'>[V2 OFF]</button></form> | "
+                   "<form method='POST' action='/off'><button class='all' type='submit'>[TODAS OFF]</button></form>"
+                   "</p><pre>"));
   client.print(bufferLogsWeb);
   client.println(F("</pre></body></html>"));
 
