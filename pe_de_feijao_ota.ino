@@ -12,12 +12,15 @@
 #include <Adafruit_MLX90614.h>
 #include <WiFiS3.h>
 #include <ArduinoOTA.h>
+#include "secrets.h"
 
 // ---------------- CONFIGURAÇÃO REDE & MQTT ----------------
-const char* WIFI_SSID   = "FISICA_DO_SOLO";
-const char* WIFI_PASS   = "FISICA_DEN_2024!#";
-const char* MQTT_SERVER = "192.168.1.115";
-const uint16_t MQTT_PORT = 1883;
+const char* WIFI_SSID   = SECRET_WIFI_SSID;
+const char* WIFI_PASS   = SECRET_WIFI_PASS;
+const char* MQTT_SERVER = SECRET_MQTT_SERVER;
+const uint16_t MQTT_PORT = SECRET_MQTT_PORT;
+const char* MQTT_USER   = SECRET_MQTT_USER;
+const char* MQTT_PASS   = SECRET_MQTT_PASS;
 
 const char* TOPICO_TELEMETRIA = "esp32/sensores";
 const char* TOPICO_COMANDO    = "pedefeijao/comando";
@@ -62,6 +65,7 @@ void fecharValvula1();
 void fecharValvula2();
 
 void atenderWebDebug() {
+  // SEGURANCA: autenticar acesso ao console web (porta 8080) usando SECRET_WEB_USER / SECRET_WEB_PASS.
   if (!webDebugIniciado) return;
 
   WiFiClient client = webDebug.available();
@@ -535,7 +539,7 @@ void gerenciarConexoes() {
   }
 
   if (!otaIniciado && WiFi.localIP() != IPAddress(0, 0, 0, 0)) {
-    ArduinoOTA.begin(WiFi.localIP(), "pe-de-feijao", "admin", InternalStorage);
+    ArduinoOTA.begin(WiFi.localIP(), SECRET_OTA_HOSTNAME, SECRET_OTA_PASSWORD, InternalStorage);
     otaIniciado = true;
     webDebug.begin();
     webDebugIniciado = true;
@@ -544,7 +548,7 @@ void gerenciarConexoes() {
 
   if (!mqtt.connected() && millis() - ultimaTentativaReconexao > 5000UL) {
     ultimaTentativaReconexao = millis();
-    if (mqtt.connect("ArduinoR4-PeDeFeijao")) {
+    if (mqtt.connect("ArduinoR4-PeDeFeijao", MQTT_USER, MQTT_PASS)) {
       falhasMqttSeguidas = 0;
       mqtt.subscribe(TOPICO_COMANDO);
       logConsole("MQTT Conectado!");
