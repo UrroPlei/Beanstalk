@@ -33,10 +33,17 @@ static const uint16_t PORTA_CONSOLE_WEB       = 8080;
 static const size_t TAMANHO_BUFFER_LOGS_WEB   = 1500;
 
 // ======================================================
-// TEMPORIZACAO E RTC (UTC-3 America/Recife)
+// TEMPORIZACAO, WATCHDOG (WDT) E RTC/NTP (UTC-3 Recife)
 // ======================================================
 static const unsigned long INTERVALO_MONITORAMENTO_MS = 2500UL;
 static const uint32_t AJUSTE_TIMESTAMP_UTC            = 3UL * 60UL * 60UL;
+static const uint32_t WDT_TIMEOUT_MS                  = 5000UL; // Max Renesas RA4M1 ~5592 ms
+
+static const char* NTP_SERVER_PRIMARIO                = "a.st1.ntp.br";
+static const char* NTP_SERVER_SECUNDARIO              = "pool.ntp.org";
+static const uint16_t NTP_PORTA                       = 123;
+static const uint32_t TIMESTAMP_MINIMO_VALIDO         = 1735689600UL; // 2025-01-01 00:00:00 UTC
+static const unsigned long INTERVALO_RETRY_NTP_MS     = 30000UL;
 
 // ======================================================
 // PINAGEM DE HARDWARE (Arduino UNO R4 WiFi)
